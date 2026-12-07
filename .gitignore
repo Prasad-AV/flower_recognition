@@ -1,5 +1,4 @@
 # Raw dataset and trained weights / checkpoints
-flowers/
 weights/
 *.weights.h5
 *.joblib
