@@ -1,0 +1,66 @@
+{
+  "hog_svm": {
+    "name": "HOG+SVM",
+    "accuracy": 0.45161290322580644,
+    "recall": 0.441659523456755,
+    "roc_auc": 0.7299158943352267,
+    "train_time": 56.4677369594574,
+    "weights": "C:\\PrasadLocal\\Github\\Flower Recognition\\weights\\best_hog_svm.joblib"
+  },
+  "resnet18": {
+    "name": "resnet18",
+    "accuracy": 0.640625,
+    "recall": 0.6404891727077233,
+    "roc_auc": 0.9142105093589736,
+    "train_time": 2921.088646173477,
+    "weights": "C:\\PrasadLocal\\Github\\Flower Recognition\\weights\\best_resnet18.weights.h5"
+  },
+  "vgg16": {
+    "name": "vgg16",
+    "accuracy": 0.8602409638554217,
+    "recall": 0.8548163016087231,
+    "roc_auc": 0.9774867397110935,
+    "train_time": 3327.6709489822388,
+    "weights": "C:\\PrasadLocal\\Github\\Flower Recognition\\weights\\best_vgg16.weights.h5"
+  },
+  "resnet50": {
+    "name": "resnet50",
+    "accuracy": 0.43132530120481927,
+    "recall": 0.36795004239767837,
+    "roc_auc": 0.7124824277034347,
+    "train_time": 1028.618938922882,
+    "weights": "C:\\PrasadLocal\\Github\\Flower Recognition\\weights\\best_resnet50.weights.h5"
+  },
+  "inceptionv3": {
+    "name": "inceptionv3",
+    "accuracy": 0.8795180722891566,
+    "recall": 0.872669941538976,
+    "roc_auc": 0.9799349997026955,
+    "train_time": 256.9466586112976,
+    "weights": "C:\\PrasadLocal\\Github\\Flower Recognition\\weights\\best_inceptionv3.weights.h5"
+  },
+  "convnext": {
+    "name": "convnext",
+    "accuracy": 0.7566265060240964,
+    "recall": 0.7432178344937956,
+    "roc_auc": 0.9384334933772767,
+    "train_time": 8373.323896884918,
+    "weights": "C:\\PrasadLocal\\Github\\Flower Recognition\\weights\\best_convnext.weights.h5"
+  },
+  "vit": {
+    "name": "vit",
+    "accuracy": 0.4843373493975904,
+    "recall": 0.4569829274701126,
+    "roc_auc": 0.7677864732804875,
+    "train_time": 4316.207099199295,
+    "weights": "C:\\PrasadLocal\\Github\\Flower Recognition\\weights\\best_vit.weights.h5"
+  },
+  "visionmamba": {
+    "name": "visionmamba",
+    "accuracy": 0.6296875,
+    "recall": 0.6193448862834194,
+    "roc_auc": 0.8847558961636377,
+    "train_time": 944.5803253650665,
+    "weights": "C:\\PrasadLocal\\Github\\Flower Recognition\\weights\\best_visionmamba.weights.h5"
+  }
+}

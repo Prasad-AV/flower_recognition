@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Flower Classification — Architecture Diagrams</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;background:#f7f8fa;color:#1f2328;font-size:14px;line-height:1.5}
+.nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid #e5e7eb;padding:0 16px;display:flex;gap:2px;flex-wrap:wrap}
+.nb{border:none;background:none;cursor:pointer;padding:10px 14px;font-size:12.5px;font-weight:500;color:#57606a;border-bottom:2px solid transparent;white-space:nowrap;transition:color .15s}
+.nb:hover{color:#1f2328}.nb.on{color:#3b82d4;border-bottom-color:#3b82d4}
+.page{max-width:980px;margin:0 auto;padding:28px 20px 60px}
+.panel{display:none}.panel.on{display:block}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:24px 24px 20px;margin-bottom:20px}
+.ct{font-size:17px;font-weight:600;margin-bottom:4px}
+.cs{font-size:12px;color:#57606a;margin-bottom:20px;line-height:1.6}
+svg{display:block}
+.tier{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;margin-right:6px}
+.t0{background:#f3f4f6;color:#374151}.t1{background:#dbeafe;color:#1d4ed8}
+.t2{background:#dcfce7;color:#15803d}.t3a{background:#fef9c3;color:#a16207}
+.t3b{background:#fce7f3;color:#9d174d}.t3c{background:#ede9fe;color:#6d28d9}
+.leg{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:16px;padding-top:12px;border-top:1px solid #f0f1f3}
+.li{display:flex;align-items:center;gap:5px;font-size:11.5px;color:#57606a}
+.ld{width:13px;height:13px;border-radius:3px;flex-shrink:0;border:1px solid rgba(0,0,0,.1)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f7f8fa;font-weight:600;padding:8px 10px;text-align:left;border-bottom:2px solid #e5e7eb}
+td{padding:7px 10px;border-bottom:1px solid #f0f1f3;vertical-align:top}
+tr:last-child td{border-bottom:none}
+.mn{font-family:ui-monospace,monospace;font-size:12px}
+.owner{font-size:11px;font-weight:600;color:#4b5563;background:#f3f4f6;padding:2px 7px;border-radius:4px;float:right}
+.footer{border-top:1px solid #e5e7eb;margin-top:40px;padding:16px 0;text-align:center;font-size:12px;color:#57606a}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute;pointer-events:none">
+  <defs>
+    <marker id="ah"       markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#9ca3af"/></marker>
+    <marker id="ah-blue"  markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#6366f1"/></marker>
+    <marker id="ah-amber" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#f59e0b"/></marker>
+    <marker id="ah-pink"  markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#d946ef"/></marker>
+    <marker id="ah-gray"  markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#94a3b8"/></marker>
+  </defs>
+</svg>
+
+<div class="nav" id="nav"></div>
+<div class="page" id="pages"></div>
+<div class="footer">Prasad AV &amp; Nagharajan GT — IIIT Sri City Computer Vision Project</div>
+
+<script>
+const TABS=[
+  {id:"overview", label:"Overview"},
+  {id:"hogsvm",   label:"HOG + SVM"},
+  {id:"resnet18", label:"ResNet-18"},
+  {id:"vgg16",    label:"VGG-16"},
+  {id:"resnet50", label:"ResNet-50"},
+  {id:"incv3",    label:"InceptionV3"},
+  {id:"convnext", label:"ConvNeXt"},
+  {id:"vit",      label:"ViT-B/16"},
+  {id:"mamba",    label:"Vision Mamba"},
+];
+const navEl=document.getElementById("nav");
+const pagesEl=document.getElementById("pages");
+TABS.forEach(t=>{
+  const b=document.createElement("button");
+  b.className="nb"+(t.id==="overview"?" on":"");
+  b.textContent=t.label; b.dataset.id=t.id;
+  b.onclick=()=>show(t.id); navEl.appendChild(b);
+  const p=document.createElement("div");
+  p.className="panel"+(t.id==="overview"?" on":"");
+  p.id="p-"+t.id; pagesEl.appendChild(p);
+});
+function show(id){
+  document.querySelectorAll(".nb").forEach(b=>b.classList.toggle("on",b.dataset.id===id));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id==="p-"+id));
+}
+function g(id){return document.getElementById("p-"+id)}
+
+function rect(x,y,w,h,fill,stroke,sw=1.5,rx=6){
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" rx="${rx}"/>`;
+}
+function txt(x,y,s,fs=12,fw="600",fill="#1f2328",anchor="middle"){
+  return `<text x="${x}" y="${y}" font-size="${fs}" font-weight="${fw}" fill="${fill}" text-anchor="${anchor}" dominant-baseline="middle">${s}</text>`;
+}
+function box(x,y,w,h,fill,stroke,label,sub="",fs=12){
+  let s=rect(x,y,w,h,fill,stroke);
+  const cy = sub ? y+h*0.36 : y+h/2;
+  s+=txt(x+w/2,cy,label,fs);
+  if(sub) s+=txt(x+w/2,y+h*0.68,sub,10,"normal","#57606a");
+  return s;
+}
+function arrow(x1,y1,x2,y2,marker="ah",col="#9ca3af",sw=1.6){
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${sw}" marker-end="url(#${marker})"/>`;
+}
+function pathArrow(d,marker="ah",col="#9ca3af",sw=1.6,dash=""){
+  const da=dash?`stroke-dasharray="${dash}"`:"";
+  return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${sw}" marker-end="url(#${marker})" ${da}/>`;
+}
+function svgWrap(content,vw,vh){
+  return `<svg viewBox="0 0 ${vw} ${vh}" width="${vw}" height="${vh}" style="max-width:100%;overflow:visible">${content}</svg>`;
+}
+function card(id,tier,tc,owner,title,sub,svgHtml,legs){
+  const legHtml=legs.map(([c,l])=>`<div class="li"><div class="ld" style="background:${c}"></div>${l}</div>`).join("");
+  g(id).innerHTML=`<div class="card"><div class="ct"><span class="tier ${tc}">${tier}</span>${title}<span class="owner">${owner}</span></div><div class="cs">${sub}</div>${svgHtml}<div class="leg">${legHtml}</div></div>`;
+}
+
+const C={
+  inp:"#dbeafe",  conv:"#dcfce7", pool:"#fef9c3", bn:"#f3f4f6",
+  dense:"#fce7f3",attn:"#ede9fe", ssm:"#fdf4ff",  out:"#fee2e2",
+  tl:"#e0f2fe",   hog:"#fef3c7", svm:"#fff7ed",  norm:"#f0fdf4",
+  gate:"#fdf2f8"
+};
+const B={
+  inp:"#93c5fd",  conv:"#86efac", pool:"#fde68a", bn:"#d1d5db",
+  dense:"#f9a8d4",attn:"#c4b5fd", ssm:"#d946ef",  out:"#fca5a5",
+  tl:"#7dd3fc",   hog:"#fcd34d", svm:"#fdba74",  norm:"#86efac"
+};
+
+// ── OVERVIEW ──────────────────────────────────────────────────────────────────
+g("overview").innerHTML=`<div class="card">
+<div class="ct">All 8 Models — Architecture &amp; Work Split Overview</div>
+<div class="cs">5-class flower classification (daisy · dandelion · rose · sunflower · tulip)</div>
+<table><thead><tr><th>Tier</th><th>Key</th><th>Architecture</th><th>Input</th><th>Pretrained</th><th>Optimizer</th><th>Lead</th></tr></thead>
+<tbody>
+<tr><td><span class="tier t0">0</span></td><td class="mn">hog_svm</td><td>HOG features + RBF-SVM</td><td>64×64 → 1764-d</td><td>No</td><td>—</td><td>Nagha</td></tr>
+<tr><td><span class="tier t1">1</span></td><td class="mn">resnet18</td><td>ResNet-18 from scratch · pre-act BasicBlocks</td><td>100×100</td><td>No</td><td>SGD + Nesterov</td><td>Prasad</td></tr>
+<tr><td><span class="tier t2">2</span></td><td class="mn">vgg16</td><td>VGG-16 + GAP head</td><td>224×224</td><td>ImageNet</td><td>Adam 1e-3</td><td>Prasad</td></tr>
+<tr><td><span class="tier t2">2</span></td><td class="mn">resnet50</td><td>ResNet-50 + GAP head</td><td>224×224</td><td>ImageNet</td><td>Adam 1e-3</td><td>Prasad</td></tr>
+<tr><td><span class="tier t2">2</span></td><td class="mn">inceptionv3</td><td>InceptionV3 + GAP head</td><td>224×224</td><td>ImageNet</td><td>Adam 1e-3</td><td>Prasad</td></tr>
+<tr><td><span class="tier t3a">3a</span></td><td class="mn">convnext</td><td>ConvNeXt-Small + LayerNorm head</td><td>224×224</td><td>ImageNet</td><td>AdamW 1e-3</td><td>Nagha</td></tr>
+<tr><td><span class="tier t3b">3b</span></td><td class="mn">vit</td><td>ViT-B/16 · HuggingFace + LayerNorm head</td><td>224×224</td><td>ImageNet-21k</td><td>Adam 1e-4</td><td>Nagha</td></tr>
+<tr><td><span class="tier t3c">3c</span></td><td class="mn">visionmamba</td><td>Custom Vision Mamba · Bidirectional SSM</td><td>64×64</td><td>No</td><td>Adam 1e-3</td><td>Nagha</td></tr>
+</tbody></table>
+<div class="leg" style="border-top:none;padding-top:0;margin-top:14px">
+  <div class="li"><div class="ld" style="background:#dbeafe"></div>Input</div>
+  <div class="li"><div class="ld" style="background:#dcfce7"></div>Conv / Feature</div>
+  <div class="li"><div class="ld" style="background:#fef9c3"></div>Pool / Reduce</div>
+  <div class="li"><div class="ld" style="background:#fce7f3"></div>Dense / Head</div>
+  <div class="li"><div class="ld" style="background:#ede9fe"></div>Attention / ViT</div>
+  <div class="li"><div class="ld" style="background:#fdf4ff;border-color:#d946ef"></div>SSM (Mamba)</div>
+  <div class="li"><div class="ld" style="background:#e0f2fe;border-color:#7dd3fc"></div>Pretrained backbone (frozen)</div>
+  <div class="li"><div class="ld" style="background:#fee2e2"></div>Output (Softmax / Probs)</div>
+</div></div>`;
+
+// ── HOG + SVM ─────────────────────────────────────────────────────────────────
+(()=>{
+  const BW=102, BH=58, GAP=30, CY=70;
+  const steps=[
+    {f:C.inp, b:B.inp, l:"Image",    s:"any size"},
+    {f:C.hog, b:B.hog, l:"Resize",   s:"64×64 px"},
+    {f:C.hog, b:B.hog, l:"Grayscale",s:"rgb2gray"},
+    {f:C.hog, b:B.hog, l:"HOG",      s:"9 bins/cell"},
+    {f:C.bn,  b:B.bn,  l:"HOG vec",  s:"1764-dim"},
+    {f:C.svm, b:B.svm, l:"RBF-SVM",  s:"C=10, γ=scale"},
+    {f:C.out, b:B.out, l:"Probs",    s:"5 classes"},
+  ];
+  const totalW=steps.length*BW+(steps.length-1)*GAP;
+  const W=totalW+40, H=160;
+  const startX=20;
+  let s="";
+  steps.forEach((st,i)=>{
+    const x=startX+i*(BW+GAP);
+    s+=box(x,CY-BH/2,BW,BH,st.f,st.b,st.l,st.s);
+    if(i<steps.length-1){
+      s+=arrow(x+BW, CY, x+BW+GAP, CY);
+    }
+  });
+  const noteX=startX+3*(BW+GAP), noteW=BW*2+GAP;
+  s+=rect(noteX, CY+BH/2+10, noteW, 26, "#fffbeb", B.hog, 1, 4);
+  s+=txt(noteX+noteW/2, CY+BH/2+23, "7×7 blocks × 4 cells × 9 bins = 1764 dims (L2-Hys)", 10, "normal", "#92400e");
+  card("hogsvm","Tier 0","t0","Module: Nagha","HOG + SVM Baseline",
+    "Handcrafted gradient baseline · Dalal &amp; Triggs CVPR 2005 · 64×64 input · 8×8 cells · 2×2 blocks → 1764-dim vector",
+    svgWrap(s,W,H),
+    [["#fef3c7","HOG extraction"],["#fff7ed","RBF-SVM (C=10, γ=scale)"],["#fee2e2","Class probabilities"]]);
+})();
+
+// ── ResNet-18 ─────────────────────────────────────────────────────────────────
+(()=>{
+  const W=800, BW=220, BH=42, GAP=13, CX=60, LX=CX+BW+48;
+  const rows=[
+    {f:C.inp,  b:B.inp,   l:"Input  100×100×3"},
+    {f:C.conv, b:B.conv,  l:"Stem: Conv 7×7, 64ch, stride 2"},
+    {f:C.bn,   b:B.bn,    l:"BN → ReLU → MaxPool 3×3, stride 2"},
+    {f:C.tl,   b:B.tl,    l:"Stage 1 · 2× BasicBlock · 64ch"},
+    {f:C.tl,   b:B.tl,    l:"Stage 2 · 2× BasicBlock · 128ch"},
+    {f:C.tl,   b:B.tl,    l:"Stage 3 · 2× BasicBlock · 256ch"},
+    {f:C.tl,   b:B.tl,    l:"Stage 4 · 2× BasicBlock · 512ch"},
+    {f:C.bn,   b:B.bn,    l:"BN → ReLU"},
+    {f:C.pool, b:B.pool,  l:"Global Avg Pool → Flatten"},
+    {f:C.out,  b:B.out,   l:"Dense 5 · Softmax  →  5 classes"},
+  ];
+  const H=rows.length*(BH+GAP)+GAP+10;
+  let s="";
+  const ys=[];
+  rows.forEach((r,i)=>{
+    const y=GAP+i*(BH+GAP); ys.push(y);
+    s+=box(CX,y,BW,BH,r.f,r.b,r.l);
+    if(i>0){
+      s+=arrow(CX+BW/2, ys[i-1]+BH, CX+BW/2, y);
+    }
+  });
+
+  s+=txt(CX+BW/2, ys[1]-18, "Trained from scratch · No pretrained weights", 10.5, "normal", "#374151");
+
+  const DX=LX, DY=ys[3];
+  const DW=190, DBH=30, DGAP=9;
+  const dbRows=[
+    {f:C.bn,   b:B.bn,   l:"BN → ReLU"},
+    {f:C.conv, b:B.conv, l:"Conv 3×3"},
+    {f:C.bn,   b:B.bn,   l:"BN → ReLU"},
+    {f:C.conv, b:B.conv, l:"Conv 3×3"},
+  ];
+  const detH=dbRows.length*(DBH+DGAP)+DGAP+30;
+  s+=rect(DX-8, DY-6, DW+16, detH, "#f0f9ff", B.tl, 1.5, 8);
+  s+=txt(DX+DW/2, DY+10, "Pre-act BasicBlock (He 2016b)", 11, "600", "#1e40af");
+  const dys=[];
+  dbRows.forEach((r,i)=>{
+    const dy=DY+28+i*(DBH+DGAP); dys.push(dy);
+    s+=box(DX,dy,DW,DBH,r.f,r.b,r.l,"",11);
+    if(i>0) s+=arrow(DX+DW/2, dys[i-1]+DBH, DX+DW/2, dy);
+  });
+  const sk1y=dys[0]+DBH/2, sk2y=dys[3]+DBH/2, skX=DX+DW+14;
+  s+=pathArrow(`M${DX+DW} ${sk1y} H${skX} V${sk2y} H${DX+DW}`,"ah-blue","#6366f1",1.8,"5,3");
+  s+=txt(skX+5, (sk1y+sk2y)/2, "skip", 9.5, "600", "#4f46e5", "start");
+  s+=txt(DX+DW/2, dys[3]+DBH+13, "+ Add(shortcut)", 9.5, "normal", "#374151");
+
+  const midStageY=(ys[3]+ys[5]+BH)/2;
+  s+=`<line x1="${CX+BW}" y1="${midStageY}" x2="${DX-8}" y2="${DY+detH/2}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,3"/>`;
+
+  card("resnet18","Tier 1","t1","Module: Prasad","ResNet-18 — Trained from Scratch",
+    "He et al. CVPR 2016 (pre-act variant 2016b) · Input 100×100 · SGD + Nesterov lr=0.01 · L2 reg 1e-4 · Head: GAP → Flatten → Dense(5, softmax)",
+    svgWrap(s,W,H),
+    [["#dcfce7","Conv"],["#f3f4f6","BatchNorm"],["#e0f2fe","Residual stage"],["#6366f1","Skip connection"],["#fef9c3","Pool"]]);
+})();
+
+// ── VGG-16 ────────────────────────────────────────────────────────────────────
+(()=>{
+  const CY=80, BH=62;
+  const convW=76, poolW=34, GAP=5;
+  const groups=[
+    {l:"Block 1",s:"2×Conv 3×3, 64ch"},
+    {l:"Block 2",s:"2×Conv 3×3, 128ch"},
+    {l:"Block 3",s:"3×Conv 3×3, 256ch"},
+    {l:"Block 4",s:"3×Conv 3×3, 512ch"},
+    {l:"Block 5",s:"3×Conv 3×3, 512ch"},
+  ];
+  const inpW=56, arrowGap=10, gapB=10;
+  const startX=8;
+  const backboneW = groups.length*(convW+poolW+GAP)-GAP;
+  const headW = 120, outW = 62, gapW = 38;
+  const totalW = startX + inpW + arrowGap + backboneW + gapB + gapW + gapB + headW + gapB + outW + 6;
+  const W = Math.ceil(totalW / 10) * 10 + 10;
+
+  let s="";
+  s+=box(startX, CY-BH/2, inpW, BH, C.inp, B.inp, "Input","224×224");
+  s+=arrow(startX+inpW, CY, startX+inpW+arrowGap, CY);
+  let bx=startX+inpW+arrowGap;
+
+  const backboneX0=bx;
+  groups.forEach((gr,i)=>{
+    s+=box(bx, CY-BH/2, convW, BH, C.tl, B.tl, gr.l, gr.s);
+    const pH=BH-16;
+    s+=box(bx+convW, CY-pH/2, poolW, pH, C.pool, B.pool, "Pool","2×2");
+    if(i<groups.length-1) s+=arrow(bx+convW+poolW, CY, bx+convW+poolW+GAP, CY);
+    bx+=convW+poolW+GAP;
+  });
+  bx-=GAP;
+
+  const bbX=backboneX0-3, bbY=CY-BH/2-7, bbW2=bx-backboneX0+6, bbH=BH+14;
+  s+=`<rect x="${bbX}" y="${bbY}" width="${bbW2}" height="${bbH}" fill="none" stroke="#0ea5e9" stroke-width="1.8" stroke-dasharray="7,4" rx="6"/>`;
+  s+=txt(bbX+bbW2/2, bbY-10, "Frozen ImageNet backbone", 11, "600", "#0369a1");
+
+  s+=arrow(bx, CY, bx+gapB, CY); bx+=gapB;
+  s+=box(bx, CY-18, gapW, 36, C.pool, B.pool, "GAP","");
+  s+=arrow(bx+gapW, CY, bx+gapW+gapB, CY); bx+=gapW+gapB;
+
+  s+=box(bx, CY-BH/2, headW, BH, C.dense, B.dense, "New Head","D256·ReLU·Drop 0.5");
+  s+=arrow(bx+headW, CY, bx+headW+gapB, CY); bx+=headW+gapB;
+
+  s+=box(bx, CY-24, outW, 48, C.out, B.out, "Dense 5","Softmax");
+
+  card("vgg16","Tier 2","t2","Module: Prasad","VGG-16 — Transfer Learning",
+    "Simonyan &amp; Zisserman 2015 · Uniform 3×3 convs · Frozen ImageNet backbone · Head: GAP → Dense(256,ReLU) → Dropout(0.5) → Dense(5,softmax) · Adam lr=1e-3",
+    svgWrap(s, W, CY+BH/2+46),
+    [["#e0f2fe","Frozen backbone (ImageNet)"],["#fef9c3","MaxPool / GAP"],["#fce7f3","New trainable head"]]);
+})();
+
+// ── ResNet-50 ─────────────────────────────────────────────────────────────────
+(()=>{
+  const W=800, BW=230, BH=42, GAP=13, CX=60, LX=CX+BW+48;
+  const rows=[
+    {f:C.inp,  b:B.inp,   l:"Input  224×224×3",                  fr:false},
+    {f:C.tl,   b:B.tl,    l:"Stem: Conv 7×7, 64ch, s=2 + MaxPool", fr:true},
+    {f:C.tl,   b:B.tl,    l:"Stage 1 · 3× Bottleneck · 256ch",     fr:true},
+    {f:C.tl,   b:B.tl,    l:"Stage 2 · 4× Bottleneck · 512ch",     fr:true},
+    {f:C.tl,   b:B.tl,    l:"Stage 3 · 6× Bottleneck · 1024ch",    fr:true},
+    {f:C.tl,   b:B.tl,    l:"Stage 4 · 3× Bottleneck · 2048ch",    fr:true},
+    {f:C.pool, b:B.pool,  l:"Global Average Pool",                 fr:false},
+    {f:C.dense,b:B.dense, l:"Dense 256 · ReLU",                    fr:false},
+    {f:C.dense,b:B.dense, l:"Dropout 0.5",                         fr:false},
+    {f:C.out,  b:B.out,   l:"Dense 5 · Softmax  →  5 classes",     fr:false},
+  ];
+  const H=rows.length*(BH+GAP)+GAP+10;
+  let s="";
+  const ys=[];
+  rows.forEach((r,i)=>{
+    const y=GAP+i*(BH+GAP); ys.push(y);
+    s+=box(CX,y,BW,BH,r.f,r.b,r.l);
+    if(i>0) s+=arrow(CX+BW/2, ys[i-1]+BH, CX+BW/2, y);
+  });
+
+  const fy1=ys[1], fy2=ys[5]+BH, bkX=CX-20;
+  s+=`<line x1="${bkX}" y1="${fy1}" x2="${bkX}" y2="${fy2}" stroke="#0ea5e9" stroke-width="2"/>`;
+  s+=`<line x1="${bkX}" y1="${fy1}" x2="${CX-12}" y2="${fy1}" stroke="#0ea5e9" stroke-width="2"/>`;
+  s+=`<line x1="${bkX}" y1="${fy2}" x2="${CX-12}" y2="${fy2}" stroke="#0ea5e9" stroke-width="2"/>`;
+  s+=`<text x="${bkX-5}" y="${(fy1+fy2)/2}" font-size="10" font-weight="600" fill="#0369a1" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90,${bkX-5},${(fy1+fy2)/2})">Frozen backbone</text>`;
+
+  const DX=LX, DY=ys[2];
+  const DW=185, DBH=30, DGAP=9;
+  const dbRows=[
+    {f:C.conv, b:B.conv, l:"Conv 1×1  (reduce ch)"},
+    {f:C.conv, b:B.conv, l:"Conv 3×3"},
+    {f:C.conv, b:B.conv, l:"Conv 1×1  (expand ×4)"},
+  ];
+  const detH=dbRows.length*(DBH+DGAP)+DGAP+30;
+  s+=rect(DX-8, DY-6, DW+16, detH, "#f0f9ff", B.tl, 1.5, 8);
+  s+=txt(DX+DW/2, DY+10, "Bottleneck Block", 11, "600", "#1e40af");
+  const dys=[];
+  dbRows.forEach((r,i)=>{
+    const dy=DY+28+i*(DBH+DGAP); dys.push(dy);
+    s+=box(DX,dy,DW,DBH,r.f,r.b,r.l,"",11);
+    if(i>0) s+=arrow(DX+DW/2, dys[i-1]+DBH, DX+DW/2, dy);
+  });
+  const sk1y=dys[0]+DBH/2, sk2y=dys[2]+DBH/2, skX=DX+DW+14;
+  s+=pathArrow(`M${DX+DW} ${sk1y} H${skX} V${sk2y} H${DX+DW}`,"ah-blue","#6366f1",1.8,"5,3");
+  s+=txt(skX+5, (sk1y+sk2y)/2, "skip", 9.5, "600", "#4f46e5", "start");
+  s+=txt(DX+DW/2, dys[2]+DBH+12, "+ Add(shortcut)", 9.5, "normal", "#374151");
+
+  const midStage=(ys[2]+ys[4]+BH)/2;
+  s+=`<line x1="${CX+BW}" y1="${midStage}" x2="${DX-8}" y2="${DY+detH/2}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,3"/>`;
+
+  card("resnet50","Tier 2","t2","Module: Prasad","ResNet-50 — Transfer Learning",
+    "He et al. 2016 · Bottleneck blocks (1×1→3×3→1×1) · Frozen backbone · Head: GAP → Dense(256,ReLU) → Dropout(0.5) → Dense(5,softmax) · Adam lr=1e-3",
+    svgWrap(s,W,H),
+    [["#e0f2fe","Frozen backbone"],["#dcfce7","Conv"],["#6366f1","Skip connection"],["#fce7f3","New head"]]);
+})();
+
+// ── InceptionV3 ───────────────────────────────────────────────────────────────
+(()=>{
+  const W=900, H=360;
+  let s="";
+
+  const LY=164, lBH=44;
+  s+=box(14, LY, 76, lBH, C.inp, B.inp, "Input", "224×224");
+  s+=arrow(90, LY+lBH/2, 108, LY+lBH/2);
+  s+=box(110, LY, 90, lBH, C.tl, B.tl, "Frozen", "backbone");
+  s+=arrow(200, LY+lBH/2, 218, LY+lBH/2);
+
+  const MX=220, MY=24, MW=420, MH=268;
+  s+=`<rect x="${MX}" y="${MY}" width="${MW}" height="${MH}" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="2" stroke-dasharray="8,4" rx="10"/>`;
+  s+=txt(MX+MW/2, MY+16, "Inception Module — parallel filter banks", 12, "600", "#1e40af");
+
+  const branches=[
+    {l:"1×1 Conv",  s:"ch squeeze",    f:C.conv, b:B.conv},
+    {l:"3×3 Conv",  s:"1×1 → 3×3",    f:C.conv, b:B.conv},
+    {l:"5×5 Conv",  s:"1×1 → two 3×3",f:C.conv, b:B.conv},
+    {l:"MaxPool",   s:"3×3 + 1×1",     f:C.pool, b:B.pool},
+  ];
+  const brW=84, brH=54, brGap=12;
+  const totalBrW=branches.length*(brW+brGap)-brGap;
+  const brStartX=MX+(MW-totalBrW)/2;
+
+  const fanY=MY+44, fanCX=MX+MW/2;
+  const leftCX=brStartX+brW/2, rightCX=brStartX+3*(brW+brGap)+brW/2;
+  s+=`<line x1="${fanCX}" y1="${MY+28}" x2="${fanCX}" y2="${fanY}" stroke="#9ca3af" stroke-width="1.6"/>`;
+  s+=`<line x1="${leftCX}" y1="${fanY}" x2="${rightCX}" y2="${fanY}" stroke="#9ca3af" stroke-width="1.6"/>`;
+
+  const brTopY=fanY+14, brBotY=brTopY+brH;
+  branches.forEach((br,i)=>{
+    const bx=brStartX+i*(brW+brGap);
+    const bcx=bx+brW/2;
+    s+=arrow(bcx, fanY, bcx, brTopY);
+    s+=box(bx, brTopY, brW, brH, br.f, br.b, br.l, br.s);
+    s+=arrow(bcx, brBotY, bcx, MY+MH-32);
+  });
+
+  const concatY=MY+MH-32, concatH=22;
+  s+=rect(brStartX-4, concatY, totalBrW+8, concatH, C.bn, B.bn, 1, 4);
+  s+=txt(brStartX+totalBrW/2, concatY+concatH/2, "Concat along channel axis", 10.5, "600", "#374151");
+
+  s+=arrow(MX+MW, LY+lBH/2, MX+MW+16, LY+lBH/2);
+
+  let rx=MX+MW+16;
+  const rBH=44;
+  s+=box(rx, LY, 50, rBH, C.pool, B.pool, "GAP", "");
+  s+=arrow(rx+50, LY+rBH/2, rx+64, LY+rBH/2); rx+=64;
+  s+=box(rx, LY-4, 130, rBH+8, C.dense, B.dense, "New Head", "D256·ReLU · Drop0.5 · D5");
+  s+=arrow(rx+130, LY+rBH/2, rx+144, LY+rBH/2); rx+=144;
+  s+=box(rx, LY, 58, rBH, C.out, B.out, "Softmax", "5 classes");
+
+  card("incv3","Tier 2","t2","Module: Prasad","InceptionV3 — Transfer Learning",
+    "Szegedy et al. 2016 · Parallel multi-scale filters · Factorised convolutions · Input 224×224 · Frozen base · Head: GAP → Dense(256,ReLU) → Dropout(0.5) → Dense(5,softmax)",
+    svgWrap(s,W,H),
+    [["#e0f2fe","Frozen backbone"],["#dcfce7","Conv branch"],["#fef9c3","Pool branch"],["#f3f4f6","Concat"],["#fce7f3","New head"]]);
+})();
+
+// ── ConvNeXt-Small ────────────────────────────────────────────────────────────
+(()=>{
+  const W=800, BW=240, BH=42, GAP=13, CX=60, LX=CX+BW+48;
+  const rows=[
+    {f:C.inp,  b:B.inp,   l:"Input  224×224×3"},
+    {f:C.tl,   b:B.tl,    l:"Patchify Stem: 4×4 Conv, stride 4"},
+    {f:C.tl,   b:B.tl,    l:"Stage 1 · 3 blocks · 96ch"},
+    {f:C.tl,   b:B.tl,    l:"Stage 2 · 3 blocks · 192ch"},
+    {f:C.tl,   b:B.tl,    l:"Stage 3 · 9 blocks · 384ch"},
+    {f:C.tl,   b:B.tl,    l:"Stage 4 · 3 blocks · 768ch"},
+    {f:C.pool, b:B.pool,  l:"Global Average Pool"},
+    {f:C.norm, b:B.norm,  l:"LayerNorm  (ε = 1e-6)"},
+    {f:C.dense,b:B.dense, l:"Dense 256 · GELU"},
+    {f:C.dense,b:B.dense, l:"Dropout 0.4"},
+    {f:C.out,  b:B.out,   l:"Dense 5 · Softmax  →  5 classes"},
+  ];
+  const H=rows.length*(BH+GAP)+GAP+10;
+  let s="";
+  const ys=[];
+  rows.forEach((r,i)=>{
+    const y=GAP+i*(BH+GAP); ys.push(y);
+    s+=box(CX,y,BW,BH,r.f,r.b,r.l);
+    if(i>0) s+=arrow(CX+BW/2, ys[i-1]+BH, CX+BW/2, y);
+  });
+
+  const fy1=ys[1], fy2=ys[5]+BH, bkX=CX-20;
+  s+=`<line x1="${bkX}" y1="${fy1}" x2="${bkX}" y2="${fy2}" stroke="#0ea5e9" stroke-width="2"/>`;
+  s+=`<line x1="${bkX}" y1="${fy1}" x2="${CX-12}" y2="${fy1}" stroke="#0ea5e9" stroke-width="2"/>`;
+  s+=`<line x1="${bkX}" y1="${fy2}" x2="${CX-12}" y2="${fy2}" stroke="#0ea5e9" stroke-width="2"/>`;
+  s+=`<text x="${bkX-5}" y="${(fy1+fy2)/2}" font-size="10" font-weight="600" fill="#0369a1" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90,${bkX-5},${(fy1+fy2)/2})">Frozen backbone</text>`;
+
+  const DX=LX, DY=ys[2];
+  const DW=190, DBH=30, DGAP=9;
+  const dbRows=[
+    {f:C.conv, b:B.conv, l:"DW Conv 7×7  (spatial mix)"},
+    {f:C.norm, b:B.norm, l:"LayerNorm"},
+    {f:C.conv, b:B.conv, l:"PW Conv 1×1  (4× expand)"},
+    {f:C.conv, b:B.conv, l:"GELU"},
+    {f:C.conv, b:B.conv, l:"PW Conv 1×1  (contract)"},
+  ];
+  const detH=dbRows.length*(DBH+DGAP)+DGAP+30;
+  s+=rect(DX-8, DY-6, DW+16, detH, "#fffbeb", "#fcd34d", 1.5, 8);
+  s+=txt(DX+DW/2, DY+10, "ConvNeXt Block", 11, "600", "#a16207");
+  const dys=[];
+  dbRows.forEach((r,i)=>{
+    const dy=DY+28+i*(DBH+DGAP); dys.push(dy);
+    s+=box(DX,dy,DW,DBH,r.f,r.b,r.l,"",11);
+    if(i>0) s+=arrow(DX+DW/2, dys[i-1]+DBH, DX+DW/2, dy);
+  });
+  const sk1y=dys[0]+DBH/2, sk2y=dys[4]+DBH/2, skX=DX+DW+14;
+  s+=pathArrow(`M${DX+DW} ${sk1y} H${skX} V${sk2y} H${DX+DW}`,"ah-amber","#f59e0b",1.8,"5,3");
+  s+=txt(skX+5, (sk1y+sk2y)/2, "skip", 9.5, "600", "#b45309", "start");
+  s+=txt(DX+DW/2, dys[4]+DBH+12, "+ Add(shortcut)", 9.5, "normal", "#374151");
+
+  const midStage=(ys[2]+ys[4]+BH)/2;
+  s+=`<line x1="${CX+BW}" y1="${midStage}" x2="${DX-8}" y2="${DY+detH/2}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,3"/>`;
+
+  card("convnext","Tier 3a","t3a","Module: Nagha","ConvNeXt-Small — Transfer Learning",
+    "Liu et al. CVPR 2022 · AdamW lr=1e-3, wd=1e-4 · 7×7 DWConv · GELU · LayerNorm · Inverted bottleneck · Frozen backbone · Head: GAP → LN → Dense(256,GELU) → Dropout(0.4) → Dense(5,softmax)",
+    svgWrap(s,W,H),
+    [["#e0f2fe","Frozen backbone"],["#dcfce7","DW/PW Conv"],["#f0fdf4","LayerNorm"],["#fce7f3","New head"],["#fef9c3","Skip (amber)"]]);
+})();
+
+// ── ViT-B/16 ──────────────────────────────────────────────────────────────────
+(()=>{
+  const W=820, H=520;
+  let s="";
+
+  const TY=22, tokBH=46, tokGap=14;
+  const toks=[
+    {x:10,  w:90,  f:C.inp,  b:B.inp,  l:"Input",     s:"224×224×3"},
+    {x:114, w:128, f:C.conv, b:B.conv, l:"Patch Embed",s:"16×16 → 768d"},
+    {x:256, w:136, f:C.attn, b:B.attn, l:"+ [CLS] token",s:"+ pos embed"},
+    {x:406, w:116, f:C.bn,   b:B.bn,   l:"197 tokens", s:"dim = 768"},
+  ];
+  toks.forEach((t,i)=>{
+    s+=box(t.x, TY, t.w, tokBH, t.f, t.b, t.l, t.s);
+    if(i>0){
+      const prev=toks[i-1];
+      s+=arrow(prev.x+prev.w, TY+tokBH/2, t.x, TY+tokBH/2);
+    }
+  });
+  const toksCentreX=toks[3].x+toks[3].w/2;
+  s+=arrow(toksCentreX, TY+tokBH, toksCentreX, TY+tokBH+tokGap+4);
+
+  const EX=168, EY=TY+tokBH+tokGap+8, EW=360, EH=214;
+  s+=`<rect x="${EX}" y="${EY}" width="${EW}" height="${EH}" fill="#faf5ff" stroke="#c4b5fd" stroke-width="2" rx="10"/>`;
+  s+=txt(EX+EW/2, EY+15, "Transformer Encoder Block  × 12", 12, "600", "#6d28d9");
+
+  const eRows=[
+    {f:C.norm, b:B.norm, l:"LayerNorm"},
+    {f:C.attn, b:B.attn, l:"Multi-Head Self-Attention  (12 heads, d=64 each)"},
+    {f:C.norm, b:B.norm, l:"LayerNorm"},
+    {f:C.conv, b:B.conv, l:"FFN: Linear 3072 · GELU · Linear 768"},
+  ];
+  const eRH=32, eRGap=10, eStartY=EY+30;
+  const eYs=[];
+  eRows.forEach((r,i)=>{
+    const ry=eStartY+i*(eRH+eRGap); eYs.push(ry);
+    s+=box(EX+14, ry, EW-28, eRH, r.f, r.b, r.l, "", 11);
+    if(i>0) s+=arrow(EX+EW/2, eYs[i-1]+eRH, EX+EW/2, ry);
+  });
+
+  [[eYs[0], eYs[1]], [eYs[2], eYs[3]]].forEach(([y1,y2])=>{
+    const rx2=EX-4;
+    s+=pathArrow(`M${EX+14} ${y1+eRH/2} H${rx2-8} V${y2+eRH/2} H${EX+14}`,"ah-blue","#6366f1",1.6,"4,3");
+  });
+  s+=txt(EX-20, (eYs[0]+eYs[1]+eRH)/2, "res", 9, "600", "#4f46e5");
+  s+=txt(EX-20, (eYs[2]+eYs[3]+eRH)/2, "res", 9, "600", "#4f46e5");
+
+  const cX=EX+EW+14, cY=eYs[1]-10;
+  s+=rect(cX, cY, 172, 88, "#f5f3ff", "#c4b5fd", 1, 5);
+  s+=txt(cX+86, cY+13,  "Q=xW_Q, K=xW_K, V=xW_V",        9.5, "normal", "#4c1d95");
+  s+=txt(cX+86, cY+29,  "Attn=softmax(QKᵀ/√64)·V",        9.5, "normal", "#4c1d95");
+  s+=txt(cX+86, cY+46,  "12 heads in parallel",            9.5, "normal", "#6d28d9");
+  s+=txt(cX+86, cY+62,  "O(L²) · L=197 tokens",            9.5, "normal", "#9d174d");
+  s+=txt(cX+86, cY+78,  "Frozen (HuggingFace pretrained)",  9,   "normal", "#57606a");
+  s+=`<line x1="${EX+EW}" y1="${eYs[1]+eRH/2}" x2="${cX}" y2="${cY+44}" stroke="#c4b5fd" stroke-width="1" stroke-dasharray="3,3"/>`;
+
+  const headY=EY+EH+14;
+  s+=arrow(EX+EW/2, EY+EH, EX+EW/2, headY);
+
+  const hBH=42, hGap=10;
+  const headBoxes=[
+    {w:110, f:C.pool,  b:B.pool,  l:"[CLS] token", s:"position 0"},
+    {w:100, f:C.norm,  b:B.norm,  l:"LayerNorm",   s:"ε=1e-6"},
+    {w:120, f:C.dense, b:B.dense, l:"Dense 256",   s:"GELU"},
+    {w:90,  f:C.dense, b:B.dense, l:"Dropout 0.3", s:""},
+    {w:70,  f:C.out,   b:B.out,   l:"Dense 5",     s:"Softmax"},
+  ];
+  const headTotalW=headBoxes.reduce((a,b)=>a+b.w,0)+hGap*(headBoxes.length-1);
+  let hx=EX+EW/2-headTotalW/2;
+  const hRowCY=headY+hBH/2;
+  headBoxes.forEach((h,i)=>{
+    s+=box(hx, headY, h.w, hBH, h.f, h.b, h.l, h.s);
+    if(i>0){
+      s+=arrow(hx-hGap, hRowCY, hx, hRowCY);
+    }
+    hx+=h.w+hGap;
+  });
+
+  card("vit","Tier 3b","t3b","Module: Nagha","ViT-B/16 — Vision Transformer",
+    "Dosovitskiy et al. ICLR 2021 · google/vit-base-patch16-224 · Backbone frozen · Head: [CLS] → LayerNorm → Dense(256,GELU) → Dropout(0.3) → Dense(5,softmax) · Adam lr=1e-4",
+    svgWrap(s,W,H),
+    [["#ede9fe","Self-Attention"],["#f0fdf4","LayerNorm"],["#6366f1","Residual"],["#fce7f3","New head"],["#fef9c3","Pool / token select"]]);
+})();
+
+// ── Vision Mamba ──────────────────────────────────────────────────────────────
+(()=>{
+  const W=840, H=640;
+  let s="";
+
+  const TY=20, tokBH=46, tokGap=12;
+  const toks=[
+    {x:10,  w:82,  f:C.inp,  b:B.inp,  l:"Input",       s:"64×64×3"},
+    {x:106, w:128, f:C.conv, b:B.conv, l:"Patch Conv",   s:"8×8, stride 8"},
+    {x:248, w:138, f:C.ssm,  b:B.ssm,  l:"+ [CLS] token",s:"+ pos embed"},
+    {x:400, w:110, f:C.bn,   b:B.bn,   l:"65 tokens",    s:"dim = 64"},
+  ];
+  toks.forEach((t,i)=>{
+    s+=box(t.x, TY, t.w, tokBH, t.f, t.b, t.l, t.s);
+    if(i>0){
+      const prev=toks[i-1];
+      s+=arrow(prev.x+prev.w, TY+tokBH/2, t.x, TY+tokBH/2);
+    }
+  });
+  const tokCX=toks[3].x+toks[3].w/2;
+  s+=arrow(tokCX, TY+tokBH, tokCX, TY+tokBH+tokGap+4);
+
+  const BX=130, BY=TY+tokBH+tokGap+8, BW2=440, BH2=326;
+  s+=`<rect x="${BX}" y="${BY}" width="${BW2}" height="${BH2}" fill="#fdf4ff" stroke="#d946ef" stroke-width="2" stroke-dasharray="7,4" rx="10"/>`;
+  s+=txt(BX+BW2/2, BY+15, "BidirectionalSSMBlock  × 4  (d_model=64, d_state=16)", 12, "600", "#86198f");
+
+  const iX=BX+14, iW=BW2-28, iBH=30, iGap=9;
+  let iy=BY+30;
+
+  s+=box(iX, iy, iW, iBH, C.norm, B.norm, "LayerNorm + proj_expand  →  128-dim (GELU)", "", 11);
+  iy+=iBH;
+  s+=arrow(BX+BW2/2, iy, BX+BW2/2, iy+iGap); iy+=iGap;
+
+  s+=box(iX, iy, iW, iBH, C.conv, B.conv, "DepthwiseConv1D  k=3  (local context mixing)", "", 11);
+  iy+=iBH;
+  s+=arrow(BX+BW2/2, iy, BX+BW2/2, iy+iGap); iy+=iGap;
+
+  s+=txt(BX+BW2/2, iy+8, "Split → SSM branch (64) + Gate branch (64·sigmoid)", 11, "600", "#86198f");
+  iy+=20;
+
+  const SBW=170, SBH=60;
+  const sb1x=BX+14, sb2x=BX+BW2-14-SBW;
+
+  const fanY=iy+4, fanCX=BX+BW2/2;
+  s+=`<line x1="${fanCX}" y1="${iy-4}" x2="${sb1x+SBW/2}" y2="${fanY}" stroke="#9ca3af" stroke-width="1.6"/>`;
+  s+=`<line x1="${fanCX}" y1="${iy-4}" x2="${sb2x+SBW/2}" y2="${fanY}" stroke="#9ca3af" stroke-width="1.6"/>`;
+  s+=arrow(sb1x+SBW/2, fanY, sb1x+SBW/2, iy+14);
+  s+=arrow(sb2x+SBW/2, fanY, sb2x+SBW/2, iy+14);
+  iy+=14;
+
+  s+=box(sb1x, iy, SBW, SBH, C.ssm, "#d946ef", "Forward SSM", "h_t=Ā·h_{t-1}+B̄·u_t");
+  s+=box(sb2x, iy, SBW, SBH, C.ssm, "#d946ef", "Backward SSM", "flip→SSM→flip back");
+  const sbBotY=iy+SBH;
+  iy+=SBH;
+
+  const mergeGap=10;
+  iy+=mergeGap;
+  const mergeW=280, mergeH=30, mergeX=BX+(BW2-mergeW)/2;
+  s+=arrow(sb1x+SBW/2, sbBotY, mergeX+50, iy);
+  s+=arrow(sb2x+SBW/2, sbBotY, mergeX+mergeW-50, iy);
+  s+=box(mergeX, iy, mergeW, mergeH, C.gate, "#f0abfc", "(y_fwd + y_bwd) × 0.5 × sigmoid(gate)", "", 10.5);
+  const mergeBot=iy+mergeH; iy+=mergeH;
+  s+=arrow(BX+BW2/2, mergeBot, BX+BW2/2, mergeBot+iGap); iy+=iGap;
+
+  const projW=240, projH=30, projX=BX+(BW2-projW)/2;
+  s+=box(projX, iy, projW, projH, C.dense, B.dense, "proj_reduce → 64-dim  + Residual", "", 11);
+
+  const eqX=BX+BW2+16, eqY=BY+180;
+  s+=rect(eqX, eqY, 162, 108, "#fdf4ff", "#d946ef", 1.2, 6);
+  s+=txt(eqX+81, eqY+14,  "SSM Recurrence",        10, "600", "#86198f");
+  s+=txt(eqX+81, eqY+32,  "Ā = exp(Δ · A)",         9.5, "normal", "#4a044e");
+  s+=txt(eqX+81, eqY+48,  "B̄ = Δ · B",              9.5, "normal", "#4a044e");
+  s+=txt(eqX+81, eqY+64,  "h_t = Ā·h_{t-1}+B̄·u_t", 9,   "normal", "#4a044e");
+  s+=txt(eqX+81, eqY+82,  "y_t = C · h_t",           9.5, "normal", "#4a044e");
+  s+=txt(eqX+81, eqY+98,  "O(L)  vs  ViT O(L²)",     9.5, "600",    "#9d174d");
+  s+=`<line x1="${BX+BW2}" y1="${BY+190}" x2="${eqX}" y2="${eqY+54}" stroke="#d946ef" stroke-width="1" stroke-dasharray="3,3"/>`;
+
+  const headY=BY+BH2+14;
+  s+=arrow(tokCX, BY+BH2, tokCX, headY);
+
+  const hBH=42, hGap=10;
+  const headBoxes=[
+    {w:110, f:C.pool,  b:B.pool,  l:"[CLS] token", s:"position 0"},
+    {w:104, f:C.norm,  b:B.norm,  l:"LayerNorm",   s:"ε=1e-6"},
+    {w:80,  f:C.out,   b:B.out,   l:"Dense 5",     s:"Softmax"},
+  ];
+  const headTotalW=headBoxes.reduce((a,b)=>a+b.w,0)+hGap*(headBoxes.length-1);
+  let hx=tokCX-headTotalW/2;
+  const hRowCY=headY+hBH/2;
+  headBoxes.forEach((h,i)=>{
+    s+=box(hx, headY, h.w, hBH, h.f, h.b, h.l, h.s);
+    if(i>0){
+      s+=arrow(hx-hGap, hRowCY, hx, hRowCY);
+    }
+    hx+=h.w+hGap;
+  });
+
+  card("mamba","Tier 3c","t3c","Module: Nagha","Vision Mamba — Bidirectional State Space Model",
+    "Zhu et al. arXiv 2024 · Custom pure-Keras SSM · Input 64×64 · 8×8 patches → 64 tokens + CLS → 4× BidirSSMBlock (d=64, N=16) · Head: [CLS] → LayerNorm → Dense(5,softmax) · Adam lr=1e-3",
+    svgWrap(s,W,H),
+    [["#fdf4ff","SSM layer (Mamba)"],["#fdf2f8","Gated merge"],["#f0fdf4","LayerNorm"],["#fce7f3","proj_reduce + residual"],["#fef9c3","[CLS] output"]]);
+})();
+</script>
+</body>
+</html>

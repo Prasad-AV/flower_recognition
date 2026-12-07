@@ -1,0 +1,37 @@
+# Raw dataset and trained weights / checkpoints
+flowers/
+weights/
+*.weights.h5
+*.joblib
+
+# Archives, scratch/old folders, and LaTeX source files (keep PDFs)
+CV Project.zip
+Remove/
+*.tex
+
+# Python bytecode and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# LaTeX intermediate build files
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.bbl
+*.blg
+
+# OS and editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
