@@ -51,3 +51,7 @@ env/
 Thumbs.db
 .vscode/
 .idea/
+# CVPR template and bibliography files (local only, not synced)
+docs/cvpr.sty
+docs/ieeenat_fullname.bst
+docs/references.bib
