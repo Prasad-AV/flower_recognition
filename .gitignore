@@ -26,8 +26,25 @@ env/
 *.out
 *.synctex.gz
 *.toc
+*.lof
+*.lot
 *.bbl
 *.blg
+*.bcf
+*.run.xml
+*.nav
+*.snm
+*.vrb
+
+# Local tool scratch space, temp and backup files
+.bob/
+*.tmp
+*.bak
+*~
+
+# Notebook checkpoints and local environment files
+.ipynb_checkpoints/
+.env
 
 # OS and editor artifacts
 .DS_Store
